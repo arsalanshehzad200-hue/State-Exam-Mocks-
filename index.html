@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e"><title>Medical MCQ CBT Simulator</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://unpkg.com/mammoth@1.8.0/mammoth.browser.min.js"></script>
+</head>
+<body>
+<header class="topbar"><div class="brand"><span class="brandmark">✚</span><div><strong>MedCBT</strong><small>Medical MCQ Practice</small></div></div><div class="top-actions"><button id="themeBtn" class="icon-btn" aria-label="Toggle theme">☾</button></div></header>
+<main class="shell">
+  <section id="dashboard" class="view active">
+    <div class="hero"><div><p class="eyebrow">PERSONAL EXAM WORKSPACE</p><h1>Prepare with confidence.</h1><p class="muted">Import your own MCQs, build a question bank and practise in a realistic CBT environment.</p></div><div class="hero-icon">✚</div></div>
+    <div class="stats-grid"><article class="stat"><span>Question bank</span><strong id="bankCount">0</strong><small>Imported questions</small></article><article class="stat"><span>Exam allocation</span><strong>15 sec</strong><small>Per question, in total time</small></article><article class="stat"><span>Past attempts</span><strong id="attemptCount">0</strong><small>Saved on this device</small></article></div>
+    <div class="dashboard-grid">
+      <section class="panel"><div class="panel-head"><div><p class="eyebrow">STEP 1</p><h2>Upload MCQ files</h2></div><span class="pill">DOCX / JSON</span></div>
+        <div id="dropzone" class="dropzone"><div class="upload-icon">↑</div><h3>Choose your question file</h3><p class="muted">Upload .docx or .json. You can add multiple files to the same bank.</p><label class="primary-btn file-label">Browse files<input id="fileInput" type="file" accept=".docx,.json,application/json,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple></label></div>
+        <div class="format-note"><strong>Your format is supported:</strong><br>Question line → correct answer (first option) → incorrect options. No A/B/C/D labels needed.</div>
+        <div id="importStatus" class="status" aria-live="polite"></div>
+      </section>
+      <section class="panel"><div class="panel-head"><div><p class="eyebrow">STEP 2</p><h2>Question bank</h2></div><span id="bankBadge" class="pill">0 questions</span></div>
+        <p class="muted">Questions from multiple files are combined. Exact duplicates are skipped.</p>
+        <div class="bank-actions"><button id="previewBtn" class="secondary-btn" disabled>Preview / edit imports</button><button id="clearBtn" class="danger-btn" disabled>Clear question bank</button></div>
+        <div class="start-box"><div><strong>Ready to practise?</strong><small id="startHint">Import a question file to begin.</small><label for="questionLimit" style="display:block;margin-top:10px;font-size:11px;color:var(--muted)">Questions in this examination</label><input id="questionLimit" type="number" min="1" value="0" disabled style="width:110px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)"></div><button id="startBtn" class="primary-btn" disabled>Start examination →</button></div>
+      </section>
+    </div>
+    <section class="panel history-panel"><div class="panel-head"><div><p class="eyebrow">YOUR PROGRESS</p><h2>Previous examination results</h2></div></div><div id="historyList" class="empty-state">No examinations completed yet.</div></section>
+  </section>
+
+  <section id="preview" class="view">
+    <div class="page-heading"><button class="back-btn" data-go="dashboard">← Dashboard</button><p class="eyebrow">IMPORT REVIEW</p><h1>Preview questions</h1><p class="muted">Check the extracted wording and options before saving. The first option is stored as the correct answer.</p></div>
+    <div class="preview-toolbar"><span id="previewCount">0 questions</span><button id="addManualBtn" class="secondary-btn">+ Add question manually</button></div>
+    <div id="parseWarnings" class="warning-box hidden"></div><div id="previewList" class="preview-list"></div>
+    <div class="sticky-actions"><button class="secondary-btn" data-go="dashboard">Cancel</button><button id="saveImportsBtn" class="primary-btn">Save to question bank</button></div>
+  </section>
+
+  <section id="exam" class="view">
+    <div class="exam-top"><div><p class="eyebrow">MEDICAL CBT EXAMINATION</p><h1>Practice examination</h1></div><div class="timer-card"><span>TIME REMAINING</span><strong id="timer">00:00</strong><div class="timer-track"><i id="timerBar"></i></div></div></div>
+    <div class="exam-meta"><span id="examProgressText">Question 1 of 1</span><span id="attemptedText">Attempted: 0</span><span id="remainingText">Unanswered: 0</span></div><div class="overall-track"><i id="examBar"></i></div>
+    <div class="exam-layout"><article class="question-card"><div class="question-head"><span class="question-tag" id="questionTag">QUESTION 01</span><span class="muted" id="optionCount">4 options</span></div><h2 id="questionText"></h2><div id="options" class="options"></div><div class="question-nav"><button id="prevBtn" class="secondary-btn">← Previous</button><button id="nextBtn" class="primary-btn">Next →</button></div></article>
+      <aside class="navigator-card"><div class="navigator-head"><h3>Question navigator</h3><small><span class="legend-dot answered"></span> Answered <span class="legend-dot current"></span> Current</small></div><div id="questionGrid" class="question-grid"></div><div class="nav-legend"><span><i class="legend-dot answered"></i> Answered</span><span><i class="legend-dot"></i> Unanswered</span></div><button id="finishBtn" class="finish-btn">Finish examination</button></aside></div>
+  </section>
+
+  <section id="results" class="view"><div class="page-heading"><p class="eyebrow">EXAMINATION COMPLETE</p><h1>Your results</h1><p class="muted" id="resultSubtitle">Review your performance below.</p></div><div class="result-hero"><div><span class="muted">YOUR SCORE</span><strong id="scorePercent">0%</strong><small id="scoreLabel">Keep practising</small></div><div class="result-stats"><div><strong id="correctCount">0</strong><span>Correct</span></div><div><strong id="incorrectCount">0</strong><span>Incorrect</span></div><div><strong id="unansweredCount">0</strong><span>Unanswered</span></div></div></div><div class="result-summary" id="resultSummary"></div><div class="review-heading"><h2>Answer review</h2><span class="muted">All questions and options</span></div><div id="reviewList" class="review-list"></div><div class="sticky-actions"><button id="newExamBtn" class="primary-btn">Back to dashboard</button></div></section>
+</main>
+<footer>MedCBT · Your files and results stay in this browser.</footer>
+<script src="app.js"></script>
+</body></html>

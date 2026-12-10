@@ -1,0 +1,24 @@
+{
+  "questions": [
+    {
+      "question": "Which organism causes typhoid fever?",
+      "options": ["Salmonella Typhi", "Escherichia coli", "Shigella dysenteriae", "Vibrio cholerae"]
+    },
+    {
+      "question": "What is the normal adult heart rate?",
+      "options": ["60–100 beats/minute", "40–60 beats/minute", "100–120 beats/minute", "120–140 beats/minute"]
+    },
+    {
+      "question": "Which vitamin deficiency causes scurvy?",
+      "options": ["Vitamin C", "Vitamin A", "Vitamin D", "Vitamin B12"]
+    },
+    {
+      "question": "What is the most common cause of community-acquired pneumonia?",
+      "options": ["Streptococcus pneumoniae", "Klebsiella pneumoniae", "Mycoplasma pneumoniae", "Pseudomonas aeruginosa"]
+    },
+    {
+      "question": "Which chamber of the heart pumps blood into the systemic circulation?",
+      "options": ["Left ventricle", "Right ventricle", "Left atrium", "Right atrium"]
+    }
+  ]
+}
