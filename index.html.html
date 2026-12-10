@@ -1,0 +1,2475 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>MedCore CBT — Continuous-Timer Medical MCQ Simulator</title>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Mammoth.js CDN for browser-based .docx extraction -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+
+  <!-- JSZip CDN for generating real downloadable sample .docx files in exact unlabeled format -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .timer-bar-fill {
+      transition: width 0.25s linear, background-color 0.25s ease;
+    }
+    @media print {
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col selection:bg-teal-600 selection:text-white">
+
+  <!-- ==================== TOP NAVIGATION HEADER ==================== -->
+  <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <button id="brandHomeBtn" type="button" class="flex items-center gap-3 text-left focus:outline-none">
+        <div class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <!-- Medical Cross Icon -->
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m6-6H6" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white">MedCore CBT</span>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-teal-50 text-teal-800 border border-teal-200 dark:bg-teal-950 dark:text-teal-300 dark:border-teal-800">
+              CONTINUOUS TIMER CBT
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Unlabeled Line-Format Medical Examination Simulator</p>
+        </div>
+      </button>
+
+      <!-- Header Right Controls -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="openFormatGuideBtn" type="button" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-teal-600 dark:text-teal-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>Format &amp; GitHub Pages Guide</span>
+        </button>
+
+        <!-- Light / Dark Mode Toggle -->
+        <button id="themeToggleBtn" type="button" aria-label="Toggle Dark Mode" class="p-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+          <svg class="w-5 h-5 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg class="w-5 h-5 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== INLINE STATUS BANNER ==================== -->
+  <div id="statusToast" class="hidden max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4 no-print">
+    <div id="statusToastInner" class="rounded-xl border px-4 py-3 flex items-start justify-between gap-3 text-sm font-medium shadow-sm">
+      <div id="statusToastMessage" class="leading-snug"></div>
+      <button id="closeToastBtn" type="button" class="text-current opacity-70 hover:opacity-100 p-1 shrink-0" aria-label="Dismiss notification">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN CONTENT AREA ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- =================================================================== -->
+    <!-- VIEW 1: HOME DASHBOARD                                              -->
+    <!-- =================================================================== -->
+    <section id="dashboardView" class="space-y-6">
+
+      <!-- Top KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Total Imported Questions -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Question Bank</span>
+            <span class="p-2 rounded-lg bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-400">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+              </svg>
+            </span>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <span id="statTotalQuestions" class="text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums">0</span>
+            <span class="text-xs text-slate-500 dark:text-slate-400">unique MCQs</span>
+          </div>
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Persisted locally in IndexedDB</p>
+        </div>
+
+        <!-- Parsing Rule Card -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Answer Key Rule</span>
+            <span class="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </span>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <span class="text-xl font-extrabold text-slate-900 dark:text-white">Line 1 = Correct</span>
+          </div>
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">No A/B/C/D labels; shuffled per test</p>
+        </div>
+
+        <!-- Completed Exams -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Completed Exams</span>
+            <span class="p-2 rounded-lg bg-cyan-50 dark:bg-cyan-950 text-cyan-700 dark:text-cyan-400">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+              </svg>
+            </span>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <span id="statExamsCount" class="text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums">0</span>
+            <span class="text-xs text-slate-500 dark:text-slate-400">attempts</span>
+          </div>
+          <p id="statAvgScore" class="mt-1 text-xs text-slate-500 dark:text-slate-400">Average Score: —</p>
+        </div>
+
+        <!-- Continuous Exam Timer Formula -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Continuous Clock</span>
+            <span class="p-2 rounded-lg bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-400">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </span>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <span class="text-xl font-extrabold text-slate-900 dark:text-white tabular-nums">MCQs &times; 15s</span>
+          </div>
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">One continuous timer; free navigation</p>
+        </div>
+      </div>
+
+      <!-- Two-Column Action Workspace: Upload & Start Examination -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- LEFT COLUMN (7 cols): Upload MCQ Files (.docx / .json) -->
+        <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h2 class="text-lg font-bold text-slate-900 dark:text-white">1. Upload MCQ Files (.docx or .json)</h2>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                  Combine multiple files into one deduplicated question bank.
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="loadSampleBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-50 hover:bg-teal-100 text-teal-800 dark:bg-teal-950 dark:hover:bg-teal-900 dark:text-teal-300 border border-teal-200 dark:border-teal-800 transition">
+                  + Load Sample (10 MCQs)
+                </button>
+                <button id="downloadSampleDocxBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 transition" title="Download a real .docx file in your exact unlabeled format">
+                  Download Sample .docx
+                </button>
+              </div>
+            </div>
+
+            <!-- Drag & Drop Zone -->
+            <label id="dropZone" for="mcqFileInput" class="mt-2 flex flex-col items-center justify-center border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-teal-600 dark:hover:border-teal-500 rounded-2xl p-6 sm:p-7 text-center cursor-pointer bg-slate-50/70 dark:bg-slate-950/50 transition">
+              <div class="w-12 h-12 rounded-full bg-teal-100 dark:bg-teal-900/50 text-teal-700 dark:text-teal-400 flex items-center justify-center mb-3">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                </svg>
+              </div>
+              <p class="text-sm sm:text-base font-semibold text-slate-800 dark:text-slate-100">
+                Click to select or drag &amp; drop <span class="text-teal-700 dark:text-teal-400">.docx</span> or <span class="text-teal-700 dark:text-teal-400">.json</span> file(s)
+              </p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Opens the Import Preview &amp; Manual Boundary Editor before saving.
+              </p>
+              <input id="mcqFileInput" type="file" multiple accept=".docx,.json,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/json" class="hidden" />
+            </label>
+
+            <!-- Exact Expected Structure Reference Box -->
+            <div class="mt-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3.5 text-xs">
+              <div class="font-bold text-slate-700 dark:text-slate-200 mb-1.5 flex items-center justify-between">
+                <span>Expected Unlabeled File Structure (No A/B/C/D Labels):</span>
+                <span class="text-teal-700 dark:text-teal-400 font-semibold">2–5 Options Supported</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono text-[11px] text-slate-600 dark:text-slate-400 bg-white dark:bg-slate-900 p-2.5 rounded-lg border border-slate-200/80 dark:border-slate-800">
+                <div>
+                  <div class="text-slate-900 dark:text-slate-100 font-semibold">Which organism causes typhoid fever?</div>
+                  <div class="text-emerald-700 dark:text-emerald-400 font-semibold">Salmonella Typhi &larr; (1st = Correct)</div>
+                  <div>Escherichia coli</div>
+                  <div>Shigella dysenteriae</div>
+                  <div>Vibrio cholerae</div>
+                </div>
+                <div>
+                  <div class="text-slate-900 dark:text-slate-100 font-semibold">What is the normal adult heart rate?</div>
+                  <div class="text-emerald-700 dark:text-emerald-400 font-semibold">60–100 beats/minute &larr; (1st = Correct)</div>
+                  <div>40–60 beats/minute</div>
+                  <div>100–120 beats/minute</div>
+                  <div>120–140 beats/minute</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bank Management Actions -->
+          <div class="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <button id="previewBankBtn" type="button" disabled class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-teal-600 dark:text-teal-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+              <span>Preview Saved Questions (<span id="previewBtnCount">0</span>)</span>
+            </button>
+
+            <button id="clearBankBtn" type="button" disabled class="px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 disabled:opacity-40 disabled:cursor-not-allowed transition">
+              Clear Uploaded Questions
+            </button>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN (5 cols): Start Examination Panel -->
+        <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm flex flex-col justify-between">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white">2. Configure &amp; Start Examination</h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+              One continuous timer calculated as <strong>Selected MCQs &times; 15 seconds</strong>.
+            </p>
+
+            <!-- Number of Questions Selector -->
+            <div class="mt-5">
+              <label for="examQuestionCountSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+                Select Number of MCQs
+              </label>
+              <select id="examQuestionCountSelect" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-600">
+                <option value="all">All Available Questions (0)</option>
+                <option value="10">10 Questions (02:30)</option>
+                <option value="20">20 Questions (05:00)</option>
+                <option value="50">50 Questions (12:30)</option>
+                <option value="100">100 Questions (25:00)</option>
+                <option value="200">200 Questions (50:00)</option>
+                <option value="300">300 Questions (01:15:00)</option>
+              </select>
+            </div>
+
+            <!-- Live Continuous Duration Preview Box -->
+            <div class="mt-4 rounded-xl bg-teal-50/80 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 p-4">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300">Calculated Total Exam Duration</span>
+                <span id="liveCalculatedDurationBadge" class="font-mono text-lg font-extrabold text-teal-900 dark:text-teal-200 tabular-nums">00:00</span>
+              </div>
+              <p id="liveCalculatedFormulaText" class="text-xs text-teal-700 dark:text-teal-400 mt-1">
+                0 MCQs &times; 15 seconds = 0 seconds total continuous time.
+              </p>
+            </div>
+
+            <!-- Examination Rules Summary -->
+            <div class="mt-4 space-y-2 text-xs text-slate-600 dark:text-slate-400">
+              <div class="flex items-start gap-2">
+                <span class="w-2 h-2 rounded-full bg-teal-600 mt-1 shrink-0"></span>
+                <span><strong>Single Continuous Clock:</strong> Never resets or pauses while you move between questions or change answers.</span>
+              </div>
+              <div class="flex items-start gap-2">
+                <span class="w-2 h-2 rounded-full bg-teal-600 mt-1 shrink-0"></span>
+                <span><strong>Full CBT Navigation:</strong> Move freely with Previous, Next, and the Question-Number Navigation Grid.</span>
+              </div>
+              <div class="flex items-start gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-600 mt-1 shrink-0"></span>
+                <span><strong>Fisher-Yates Randomization:</strong> Questions and options are shuffled independently before every attempt.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-6">
+            <button id="startExamBtn" type="button" disabled class="w-full py-3.5 px-5 rounded-xl font-bold text-base text-white bg-teal-600 hover:bg-teal-700 disabled:bg-slate-300 dark:disabled:bg-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed shadow-sm transition flex items-center justify-center gap-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>Start Examination</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Previous Examination Results History -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Previous Examination Results</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Click "Review" on any past attempt to inspect all questions, your selected answers, and correct answers.</p>
+          </div>
+          <button id="clearHistoryBtn" type="button" class="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline hidden">
+            Clear History
+          </button>
+        </div>
+
+        <div id="historyEmptyState" class="py-8 text-center border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">
+          <p class="text-sm font-medium text-slate-600 dark:text-slate-400">No examination attempts recorded yet.</p>
+          <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">Upload an MCQ file or load the sample bank, then click Start Examination.</p>
+        </div>
+
+        <div id="historyTableWrapper" class="hidden overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 dark:border-slate-800 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <th class="py-3 pr-4">Date &amp; Time</th>
+                <th class="py-3 px-3">Score</th>
+                <th class="py-3 px-3">Percentage</th>
+                <th class="py-3 px-3">Correct / Wrong / Unanswered</th>
+                <th class="py-3 px-3">Time Taken</th>
+                <th class="py-3 pl-3 text-right">Answer Key</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 2: IMPORT PREVIEW & MANUAL BOUNDARY CORRECTION EDITOR          -->
+    <!-- =================================================================== -->
+    <section id="importPreviewView" class="hidden space-y-5">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+          <div>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300">
+              IMPORT PREVIEW &amp; BOUNDARY VERIFICATION
+            </span>
+            <h1 id="importPreviewTitle" class="mt-2 text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">
+              Review Extracted Questions
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+              Confirm that every question has its <strong>Correct Answer on Line 1 (Green)</strong>. Use Split, Merge, Move Up/Down, or Edit to correct any ambiguous document boundaries before saving.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button id="cancelImportBtn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">
+              Cancel
+            </button>
+            <button id="confirmSaveImportBtn" type="button" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-teal-600 hover:bg-teal-700 shadow-sm transition">
+              Save Valid Questions to Bank
+            </button>
+          </div>
+        </div>
+
+        <!-- Import Summary & Re-Parse Strategy Bar -->
+        <div class="mt-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+          <!-- Counters -->
+          <div class="lg:col-span-7 flex flex-wrap items-center gap-3 text-xs sm:text-sm">
+            <div class="px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 font-semibold tabular-nums">
+              Valid MCQs: <span id="previewValidCount" class="font-extrabold">0</span>
+            </div>
+            <div class="px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-900 dark:text-rose-200 font-semibold tabular-nums">
+              Unparsed / Flagged: <span id="previewErrorCount" class="font-extrabold">0</span>
+            </div>
+            <div class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold tabular-nums">
+              Duplicates Skipped: <span id="previewDuplicateCount" class="font-extrabold">0</span>
+            </div>
+          </div>
+
+          <!-- Quick Re-Segmentation Selector -->
+          <div class="lg:col-span-5 flex items-center justify-start lg:justify-end gap-2">
+            <label for="parseStrategySelect" class="text-xs font-semibold text-slate-600 dark:text-slate-400 shrink-0">
+              Grouping Mode:
+            </label>
+            <select id="parseStrategySelect" class="w-full sm:w-auto rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600">
+              <option value="auto">Auto-Detect (Blank lines &amp; Question cues)</option>
+              <option value="fixed_4">Fixed: 1 Question + 4 Options (5 lines/item)</option>
+              <option value="fixed_5">Fixed: 1 Question + 5 Options (6 lines/item)</option>
+              <option value="fixed_3">Fixed: 1 Question + 3 Options (4 lines/item)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Editable Blocks Container -->
+      <div id="importBlocksContainer" class="space-y-4">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 3: SAVED QUESTION BANK VIEWER / MANAGER                        -->
+    <!-- =================================================================== -->
+    <section id="savedBankView" class="hidden space-y-5">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">Saved Question Bank</h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+              Showing all <strong id="savedBankTotalLabel">0</strong> stored questions. Option 1 (green) is locked as the correct answer prior to exam shuffling.
+            </p>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <button id="backFromBankBtn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition">
+              &larr; Back to Dashboard
+            </button>
+          </div>
+        </div>
+
+        <!-- Search Filter -->
+        <div class="mt-4">
+          <input id="bankSearchInput" type="search" placeholder="Search questions or answers..." class="w-full sm:max-w-md rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-600" />
+        </div>
+
+        <div id="savedBankList" class="mt-5 space-y-4">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 4: ACTIVE CBT EXAMINATION INTERFACE (SINGLE CONTINUOUS TIMER)  -->
+    <!-- =================================================================== -->
+    <section id="examView" class="hidden space-y-5">
+
+      <!-- CBT Top Continuous Timer & Telemetry Bar -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <!-- Question Counter & Attempt Telemetry -->
+          <div>
+            <div class="flex items-center gap-2.5">
+              <span id="examQuestionCounter" class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tabular-nums">
+                Question 1 of 10
+              </span>
+              <span class="px-2 py-0.5 rounded text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200 dark:bg-teal-950 dark:text-teal-300 dark:border-teal-800">
+                CBT IN PROGRESS
+              </span>
+            </div>
+            <div class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">
+              <span>Attempted: <strong id="examAttemptedCount" class="text-emerald-700 dark:text-emerald-400">0</strong></span>
+              <span>Unanswered / Remaining: <strong id="examRemainingCount" class="text-slate-800 dark:text-slate-200">10</strong></span>
+            </div>
+          </div>
+
+          <!-- Single Continuous Countdown Clock & Finish Exam Button -->
+          <div class="flex items-center gap-3">
+            <div id="timerBadge" class="flex items-center gap-2.5 px-4 py-2 rounded-xl border-2 border-teal-600 bg-teal-50 dark:bg-teal-950/70 text-teal-900 dark:text-teal-200">
+              <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <div>
+                <div class="text-[10px] font-bold uppercase tracking-wider opacity-80 leading-none">Exam Time Remaining</div>
+                <div id="timerClockDisplay" class="text-xl sm:text-2xl font-mono font-extrabold leading-tight tabular-nums">02:30</div>
+              </div>
+            </div>
+
+            <button id="finishExamBtn" type="button" class="px-4 py-3 rounded-xl text-xs sm:text-sm font-bold text-rose-700 dark:text-rose-300 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/70 dark:hover:bg-rose-900/70 border border-rose-200 dark:border-rose-800 transition">
+              Finish Examination
+            </button>
+          </div>
+        </div>
+
+        <!-- Continuous Remaining Time Progress Bar -->
+        <div class="mt-4">
+          <div class="flex items-center justify-between text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">
+            <span>Remaining Examination Time</span>
+            <span id="timerPercentLabel" class="tabular-nums">100%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div id="timerProgressBar" class="h-full bg-teal-600 timer-bar-fill rounded-full" style="width: 100%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Two-Column CBT Body: Question Workspace (Left) + Question-Number Navigation Grid (Right) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- Question Card & Answer Selection (8 cols on desktop) -->
+        <div class="lg:col-span-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-7 shadow-sm">
+          <div class="pb-5 border-b border-slate-100 dark:border-slate-800 flex items-start justify-between gap-3">
+            <div>
+              <span class="inline-block text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400 mb-2">
+                Question Statement
+              </span>
+              <p id="examQuestionText" class="text-lg sm:text-xl md:text-2xl font-semibold leading-relaxed text-slate-900 dark:text-slate-50 whitespace-pre-line">
+                Loading question...
+              </p>
+            </div>
+          </div>
+
+          <!-- Clickable Randomized Answer Options -->
+          <div id="examOptionsContainer" class="mt-6 space-y-3" role="radiogroup" aria-label="Answer Options">
+            <!-- Injected dynamically -->
+          </div>
+
+          <!-- Clear Choice & Previous / Next Controls -->
+          <div class="mt-7 pt-5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <button id="prevQuestionBtn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1.5">
+              <span>&larr; Previous</span>
+            </button>
+
+            <button id="clearSelectionBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition">
+              Clear Selected Answer
+            </button>
+
+            <button id="nextQuestionBtn" type="button" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-teal-600 hover:bg-teal-700 transition flex items-center gap-1.5 shadow-sm">
+              <span id="nextQuestionBtnLabel">Next &rarr;</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Question-Number Navigation Grid (4 cols on desktop) -->
+        <aside class="lg:col-span-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Question Navigator</h3>
+            <span class="text-xs text-slate-500 dark:text-slate-400">Jump to any item</span>
+          </div>
+
+          <!-- Legend -->
+          <div class="mt-3 flex flex-wrap items-center gap-3 text-[11px] font-medium text-slate-600 dark:text-slate-400">
+            <span class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded bg-teal-600 inline-block"></span> Current
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded bg-emerald-100 dark:bg-emerald-950 border border-emerald-500 inline-block"></span> Answered
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 inline-block"></span> Unanswered
+            </span>
+          </div>
+
+          <!-- Number Buttons Grid -->
+          <div id="questionNavGrid" class="mt-4 grid grid-cols-5 sm:grid-cols-8 lg:grid-cols-5 gap-2 max-h-72 overflow-y-auto pr-1">
+            <!-- Populated dynamically -->
+          </div>
+        </aside>
+
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 5: EXAMINATION RESULTS & COMPLETE ANSWER REVIEW                -->
+    <!-- =================================================================== -->
+    <section id="resultsView" class="hidden space-y-6">
+
+      <!-- Score Summary Header & KPI Cards -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-sm">
+        <div class="flex flex-wrap items-start justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
+          <div>
+            <span id="resultGradeBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300">
+              Examination Completed
+            </span>
+            <h1 class="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+              Examination Performance Report
+            </h1>
+            <p id="resultTimestampSubtitle" class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+              Completed just now
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 no-print">
+            <button id="retakeShuffledBtn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-teal-600 hover:bg-teal-700 transition shadow-sm">
+              Start New Shuffled Exam
+            </button>
+            <button id="backToDashboardFromResultsBtn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">
+              Dashboard
+            </button>
+          </div>
+        </div>
+
+        <!-- 6 Required Metrics -->
+        <div class="mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Total Questions</div>
+            <div id="resTotalQuestions" class="mt-1 text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums">0</div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900">
+            <div class="text-xs font-semibold text-emerald-700 dark:text-emerald-400">Correct Answers</div>
+            <div id="resCorrectAnswers" class="mt-1 text-2xl font-extrabold text-emerald-700 dark:text-emerald-300 tabular-nums">0</div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-rose-50/80 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900">
+            <div class="text-xs font-semibold text-rose-700 dark:text-rose-400">Incorrect Answers</div>
+            <div id="resIncorrectAnswers" class="mt-1 text-2xl font-extrabold text-rose-700 dark:text-rose-300 tabular-nums">0</div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900">
+            <div class="text-xs font-semibold text-amber-700 dark:text-amber-400">Unanswered</div>
+            <div id="resUnansweredQuestions" class="mt-1 text-2xl font-extrabold text-amber-700 dark:text-amber-300 tabular-nums">0</div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-teal-50/80 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-900">
+            <div class="text-xs font-semibold text-teal-700 dark:text-teal-400">Percentage Score</div>
+            <div id="resPercentageScore" class="mt-1 text-2xl font-extrabold text-teal-800 dark:text-teal-300 tabular-nums">0%</div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Total Time Taken</div>
+            <div id="resTotalExamTime" class="mt-1 text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums">00:00</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Complete Answer Review Section -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Complete Answer Review</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Green highlights the correct answer; red highlights an incorrect user selection.</p>
+          </div>
+
+          <!-- Filter Buttons -->
+          <div class="flex flex-wrap items-center gap-1.5 no-print">
+            <button type="button" data-review-filter="all" class="review-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 text-white">All</button>
+            <button type="button" data-review-filter="incorrect" class="review-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Incorrect</button>
+            <button type="button" data-review-filter="unanswered" class="review-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Unanswered</button>
+            <button type="button" data-review-filter="correct" class="review-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Correct</button>
+          </div>
+        </div>
+
+        <div id="reviewListContainer" class="mt-6 space-y-5">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== CUSTOM MODAL DIALOG (NO alert/confirm) ==================== -->
+  <div id="customModalBackdrop" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-xl w-full p-6 shadow-xl">
+      <h3 id="modalTitle" class="text-lg font-bold text-slate-900 dark:text-white">Confirm</h3>
+      <div id="modalBody" class="mt-2.5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-h-[68vh] overflow-y-auto"></div>
+      <div class="mt-6 flex items-center justify-end gap-3">
+        <button id="modalCancelBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">
+          Cancel
+        </button>
+        <button id="modalConfirmBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-bold text-white bg-teal-600 hover:bg-teal-700 transition">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="border-t border-slate-200 dark:border-slate-800 py-5 px-4 sm:px-6 text-center text-xs text-slate-500 dark:text-slate-400 no-print">
+    MedCore CBT &bull; Unlabeled Line-Format Medical MCQ Simulator &bull; Single Continuous Exam Timer &bull; IndexedDB Storage
+  </footer>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    /**
+     * ============================================================================
+     * MedCore CBT — Complete Medical MCQ Practice Website (CBT Exam Simulator)
+     * - Unlabeled Line-Separated MCQ Format (Line 0 = Question, Line 1 = Correct Answer)
+     * - Interactive Import Preview & Manual Boundary Editor before saving
+     * - IndexedDB Persistent Storage with Duplicate Prevention
+     * - Fisher-Yates Shuffling (Questions & Options independently)
+     * - ONE SINGLE CONTINUOUS COUNTDOWN TIMER (Selected MCQs * 15 seconds)
+     * - Full Navigation: Previous, Next, and Question-Number Grid
+     * ============================================================================
+     */
+    (function () {
+      'use strict';
+
+      /* --------------------------------------------------------------------------
+       * 1. INDEXED-DB STORAGE LAYER (`MedCore_Continuous_CBT_DB`)
+       * -------------------------------------------------------------------------- */
+      const DB_NAME = 'MedCore_Continuous_CBT_DB';
+      const DB_VERSION = 1;
+      const STORE_QUESTIONS = 'questions';
+      const STORE_RESULTS = 'results';
+
+      function openDB() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) {
+            reject(new Error('IndexedDB is not supported in this browser.'));
+            return;
+          }
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_QUESTIONS)) {
+              db.createObjectStore(STORE_QUESTIONS, { keyPath: 'id' });
+            }
+            if (!db.objectStoreNames.contains(STORE_RESULTS)) {
+              db.createObjectStore(STORE_RESULTS, { keyPath: 'id', autoIncrement: true });
+            }
+          };
+          req.onsuccess = (e) => resolve(e.target.result);
+          req.onerror = (e) => reject(e.target.error);
+        });
+      }
+
+      async function getAllSavedQuestions() {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction([STORE_QUESTIONS], 'readonly');
+          const req = tx.objectStore(STORE_QUESTIONS).getAll();
+          req.onsuccess = () => {
+            const items = req.result || [];
+            items.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+            resolve(items);
+          };
+          req.onerror = (e) => reject(e.target.error);
+        });
+      }
+
+      async function putQuestionsBatch(records) {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction([STORE_QUESTIONS], 'readwrite');
+          const store = tx.objectStore(STORE_QUESTIONS);
+          records.forEach(rec => store.put(rec));
+          tx.oncomplete = () => resolve();
+          tx.onerror = (e) => reject(e.target.error);
+        });
+      }
+
+      async function deleteSingleQuestionFromDB(id) {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction([STORE_QUESTIONS], 'readwrite');
+          tx.objectStore(STORE_QUESTIONS).delete(id);
+          tx.oncomplete = () => resolve();
+          tx.onerror = (e) => reject(e.target.error);
+        });
+      }
+
+      async function clearAllQuestionsFromDB() {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction([STORE_QUESTIONS], 'readwrite');
+          tx.objectStore(STORE_QUESTIONS).clear();
+          tx.oncomplete = () => resolve();
+          tx.onerror = (e) => reject(e.target.error);
+        });
+      }
+
+      async function saveExamResultToDB(resultRecord) {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction([STORE_RESULTS], 'readwrite');
+          const req = tx.objectStore(STORE_RESULTS).add(resultRecord);
+          req.onsuccess = () => resolve(req.result);
+          tx.onerror = (e) => reject(e.target.error);
+        });
+      }
+
+      async function getAllExamResults() {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction([STORE_RESULTS], 'readonly');
+          const req = tx.objectStore(STORE_RESULTS).getAll();
+          req.onsuccess = () => {
+            const list = req.result || [];
+            list.sort((a, b) => new Date(b.completedAt) - new Date(a.completedAt));
+            resolve(list);
+          };
+          req.onerror = (e) => reject(e.target.error);
+        });
+      }
+
+      async function clearAllResultsFromDB() {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction([STORE_RESULTS], 'readwrite');
+          tx.objectStore(STORE_RESULTS).clear();
+          tx.oncomplete = () => resolve();
+          tx.onerror = (e) => reject(e.target.error);
+        });
+      }
+
+      /* --------------------------------------------------------------------------
+       * 2. GLOBAL APPLICATION STATE
+       * -------------------------------------------------------------------------- */
+      const SECONDS_PER_MCQ = 15;
+
+      const state = {
+        savedQuestions: [],
+        examHistory: [],
+
+        // Import Preview & Boundary Correction Staging
+        importStaging: {
+          fileName: '',
+          rawParagraphLines: [],
+          blocks: []
+        },
+
+        // Active Continuous-Timer Exam State
+        exam: {
+          active: false,
+          submitted: false,
+          questions: [],        // Array of { examNumber, id, question, options, correctIndex }
+          userSelections: [],   // Array of number|null (selected option index per question)
+          currentIndex: 0,
+          totalDurationSec: 0,  // Selected MCQs * 15 seconds
+          examStartPerf: 0,     // Monotonic timestamp when exam started (never reset!)
+          timerId: null
+        },
+
+        viewedResult: null,
+        reviewFilter: 'all'
+      };
+
+      /* --------------------------------------------------------------------------
+       * 3. DOM REFERENCES
+       * -------------------------------------------------------------------------- */
+      const els = {
+        // Views
+        dashboardView: document.getElementById('dashboardView'),
+        importPreviewView: document.getElementById('importPreviewView'),
+        savedBankView: document.getElementById('savedBankView'),
+        examView: document.getElementById('examView'),
+        resultsView: document.getElementById('resultsView'),
+
+        // Header & Toast
+        brandHomeBtn: document.getElementById('brandHomeBtn'),
+        themeToggleBtn: document.getElementById('themeToggleBtn'),
+        openFormatGuideBtn: document.getElementById('openFormatGuideBtn'),
+        statusToast: document.getElementById('statusToast'),
+        statusToastInner: document.getElementById('statusToastInner'),
+        statusToastMessage: document.getElementById('statusToastMessage'),
+        closeToastBtn: document.getElementById('closeToastBtn'),
+
+        // Dashboard
+        statTotalQuestions: document.getElementById('statTotalQuestions'),
+        statExamsCount: document.getElementById('statExamsCount'),
+        statAvgScore: document.getElementById('statAvgScore'),
+        dropZone: document.getElementById('dropZone'),
+        mcqFileInput: document.getElementById('mcqFileInput'),
+        loadSampleBtn: document.getElementById('loadSampleBtn'),
+        downloadSampleDocxBtn: document.getElementById('downloadSampleDocxBtn'),
+        previewBankBtn: document.getElementById('previewBankBtn'),
+        previewBtnCount: document.getElementById('previewBtnCount'),
+        clearBankBtn: document.getElementById('clearBankBtn'),
+        examQuestionCountSelect: document.getElementById('examQuestionCountSelect'),
+        liveCalculatedDurationBadge: document.getElementById('liveCalculatedDurationBadge'),
+        liveCalculatedFormulaText: document.getElementById('liveCalculatedFormulaText'),
+        startExamBtn: document.getElementById('startExamBtn'),
+        clearHistoryBtn: document.getElementById('clearHistoryBtn'),
+        historyEmptyState: document.getElementById('historyEmptyState'),
+        historyTableWrapper: document.getElementById('historyTableWrapper'),
+        historyTableBody: document.getElementById('historyTableBody'),
+
+        // Import Preview & Boundary Editor
+        importPreviewTitle: document.getElementById('importPreviewTitle'),
+        cancelImportBtn: document.getElementById('cancelImportBtn'),
+        confirmSaveImportBtn: document.getElementById('confirmSaveImportBtn'),
+        previewValidCount: document.getElementById('previewValidCount'),
+        previewErrorCount: document.getElementById('previewErrorCount'),
+        previewDuplicateCount: document.getElementById('previewDuplicateCount'),
+        parseStrategySelect: document.getElementById('parseStrategySelect'),
+        importBlocksContainer: document.getElementById('importBlocksContainer'),
+
+        // Saved Bank Viewer
+        savedBankTotalLabel: document.getElementById('savedBankTotalLabel'),
+        backFromBankBtn: document.getElementById('backFromBankBtn'),
+        bankSearchInput: document.getElementById('bankSearchInput'),
+        savedBankList: document.getElementById('savedBankList'),
+
+        // Active CBT Exam
+        examQuestionCounter: document.getElementById('examQuestionCounter'),
+        examAttemptedCount: document.getElementById('examAttemptedCount'),
+        examRemainingCount: document.getElementById('examRemainingCount'),
+        timerBadge: document.getElementById('timerBadge'),
+        timerClockDisplay: document.getElementById('timerClockDisplay'),
+        timerPercentLabel: document.getElementById('timerPercentLabel'),
+        timerProgressBar: document.getElementById('timerProgressBar'),
+        finishExamBtn: document.getElementById('finishExamBtn'),
+        examQuestionText: document.getElementById('examQuestionText'),
+        examOptionsContainer: document.getElementById('examOptionsContainer'),
+        prevQuestionBtn: document.getElementById('prevQuestionBtn'),
+        clearSelectionBtn: document.getElementById('clearSelectionBtn'),
+        nextQuestionBtn: document.getElementById('nextQuestionBtn'),
+        nextQuestionBtnLabel: document.getElementById('nextQuestionBtnLabel'),
+        questionNavGrid: document.getElementById('questionNavGrid'),
+
+        // Results & Review
+        resultGradeBadge: document.getElementById('resultGradeBadge'),
+        resultTimestampSubtitle: document.getElementById('resultTimestampSubtitle'),
+        retakeShuffledBtn: document.getElementById('retakeShuffledBtn'),
+        backToDashboardFromResultsBtn: document.getElementById('backToDashboardFromResultsBtn'),
+        resTotalQuestions: document.getElementById('resTotalQuestions'),
+        resCorrectAnswers: document.getElementById('resCorrectAnswers'),
+        resIncorrectAnswers: document.getElementById('resIncorrectAnswers'),
+        resUnansweredQuestions: document.getElementById('resUnansweredQuestions'),
+        resPercentageScore: document.getElementById('resPercentageScore'),
+        resTotalExamTime: document.getElementById('resTotalExamTime'),
+        reviewListContainer: document.getElementById('reviewListContainer'),
+
+        // Custom Modal
+        customModalBackdrop: document.getElementById('customModalBackdrop'),
+        modalTitle: document.getElementById('modalTitle'),
+        modalBody: document.getElementById('modalBody'),
+        modalCancelBtn: document.getElementById('modalCancelBtn'),
+        modalConfirmBtn: document.getElementById('modalConfirmBtn')
+      };
+
+      /* --------------------------------------------------------------------------
+       * 4. HELPER UTILITIES
+       * -------------------------------------------------------------------------- */
+      function escapeHtml(text) {
+        if (text === null || text === undefined) return '';
+        return String(text)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      /**
+       * Normalizes question text strictly for duplicate detection (never modifies stored wording).
+       */
+      function getDedupeKey(questionText) {
+        return String(questionText).trim().replace(/\s+/g, ' ').toLowerCase();
+      }
+
+      /**
+       * Formats duration in MM:SS when < 1 hour, or HH:MM:SS when >= 1 hour.
+       */
+      function formatDurationClock(totalSeconds) {
+        const sec = Math.max(0, Math.ceil(totalSeconds));
+        const hours = Math.floor(sec / 3600);
+        const minutes = Math.floor((sec % 3600) / 60);
+        const seconds = sec % 60;
+
+        if (hours > 0) {
+          return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+        }
+        return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+      }
+
+      function showToast(htmlMessage, type = 'info') {
+        const themeClasses = {
+          success: 'bg-emerald-50 dark:bg-emerald-950/90 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200',
+          error: 'bg-rose-50 dark:bg-rose-950/90 border-rose-200 dark:border-rose-800 text-rose-900 dark:text-rose-200',
+          warning: 'bg-amber-50 dark:bg-amber-950/90 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200',
+          info: 'bg-teal-50 dark:bg-teal-950/90 border-teal-200 dark:border-teal-800 text-teal-900 dark:text-teal-200'
+        };
+        els.statusToastInner.className = `rounded-xl border px-4 py-3 flex items-start justify-between gap-3 text-sm font-medium shadow-sm ${themeClasses[type] || themeClasses.info}`;
+        els.statusToastMessage.innerHTML = htmlMessage;
+        els.statusToast.classList.remove('hidden');
+      }
+
+      function hideToast() {
+        els.statusToast.classList.add('hidden');
+      }
+
+      function openModal({ title, bodyHtml, confirmText = 'Confirm', cancelText = 'Cancel', danger = false, hideCancel = false, onConfirm = null }) {
+        els.modalTitle.textContent = title;
+        els.modalBody.innerHTML = bodyHtml;
+        els.modalConfirmBtn.textContent = confirmText;
+        els.modalCancelBtn.textContent = cancelText;
+
+        els.modalCancelBtn.classList.toggle('hidden', hideCancel);
+        els.modalConfirmBtn.className = danger
+          ? 'px-4 py-2 rounded-xl text-sm font-bold text-white bg-rose-600 hover:bg-rose-700 transition'
+          : 'px-4 py-2 rounded-xl text-sm font-bold text-white bg-teal-600 hover:bg-teal-700 transition';
+
+        els.customModalBackdrop.classList.remove('hidden');
+
+        const close = () => {
+          els.customModalBackdrop.classList.add('hidden');
+          els.modalConfirmBtn.onclick = null;
+          els.modalCancelBtn.onclick = null;
+        };
+
+        els.modalCancelBtn.onclick = close;
+        els.modalConfirmBtn.onclick = () => {
+          close();
+          if (typeof onConfirm === 'function') onConfirm();
+        };
+      }
+
+      function initTheme() {
+        const stored = localStorage.getItem('medcore_cbt_theme');
+        if (stored === 'dark' || (!stored && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+        }
+      }
+
+      function toggleTheme() {
+        const isDark = document.documentElement.classList.toggle('dark');
+        localStorage.setItem('medcore_cbt_theme', isDark ? 'dark' : 'light');
+      }
+
+      function showView(viewId) {
+        [els.dashboardView, els.importPreviewView, els.savedBankView, els.examView, els.resultsView].forEach(v => {
+          v.classList.add('hidden');
+        });
+        const target = document.getElementById(viewId);
+        if (target) target.classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+
+      /* --------------------------------------------------------------------------
+       * 5. UNLABELED LINE-FORMAT PARSER (.DOCX VIA MAMMOTH.JS & .JSON)
+       *    - No A/B/C/D labels assumed or injected.
+       *    - Line 0 of block = Question statement (verbatim)
+       *    - Line 1 of block = CORRECT ANSWER (verbatim)
+       *    - Lines 2..5 of block = Incorrect options (supports 2–5 options total)
+       * -------------------------------------------------------------------------- */
+      async function extractParagraphLinesFromDocx(file) {
+        if (typeof window.mammoth === 'undefined') {
+          throw new Error('Mammoth.js could not be loaded. Please check your internet connection and reload.');
+        }
+
+        const arrayBuffer = await file.arrayBuffer();
+        const htmlResult = await window.mammoth.convertToHtml({ arrayBuffer });
+        const container = document.createElement('div');
+        container.innerHTML = htmlResult.value || '';
+
+        const paragraphLines = [];
+        const blockNodes = container.querySelectorAll('p, li, h1, h2, h3, h4, h5, h6, tr');
+
+        if (blockNodes.length > 0) {
+          blockNodes.forEach(node => {
+            const rawHtml = node.innerHTML.replace(/<br\s*\/?>/gi, '\n');
+            const temp = document.createElement('div');
+            temp.innerHTML = rawHtml;
+            const subLines = (temp.textContent || '').replace(/\u00A0/g, ' ').split('\n');
+
+            subLines.forEach(sub => {
+              const trimmed = sub.trim();
+              if (trimmed === '') {
+                if (paragraphLines.length > 0 && paragraphLines[paragraphLines.length - 1] !== '') {
+                  paragraphLines.push('');
+                }
+              } else {
+                paragraphLines.push(trimmed);
+              }
+            });
+          });
+        } else {
+          const rawResult = await window.mammoth.extractRawText({ arrayBuffer });
+          const lines = (rawResult.value || '').replace(/\u00A0/g, ' ').split(/\r?\n/);
+          lines.forEach(line => {
+            const trimmed = line.trim();
+            if (trimmed === '') {
+              if (paragraphLines.length > 0 && paragraphLines[paragraphLines.length - 1] !== '') {
+                paragraphLines.push('');
+              }
+            } else {
+              paragraphLines.push(trimmed);
+            }
+          });
+        }
+
+        while (paragraphLines.length > 0 && paragraphLines[paragraphLines.length - 1] === '') {
+          paragraphLines.pop();
+        }
+
+        return paragraphLines;
+      }
+
+      function looksLikeQuestionStem(line) {
+        if (!line) return false;
+        if (/[?？:：]\s*$/.test(line)) return true;
+        if (/^(?:Question\s+|Q\.?\s*)?\d+[\.\)\:\-]\s+\S+/i.test(line)) return true;
+        if (line.length >= 42 && /^(?:Which|What|Who|Where|When|Why|How|In\s+a\s+\d+|A\s+\d+-year-old|An\s+\d+-year-old|All\s+of\s+the\s+following|The\s+most\s+likely)/i.test(line)) {
+          return true;
+        }
+        return false;
+      }
+
+      function segmentLinesIntoBlocks(paragraphLines, strategy = 'auto') {
+        const blocks = [];
+
+        if (strategy.startsWith('fixed_')) {
+          const optCount = Number(strategy.split('_')[1]);
+          const linesPerQuestion = 1 + optCount;
+          const nonEmpty = paragraphLines.filter(l => l !== '');
+
+          for (let i = 0; i < nonEmpty.length; i += linesPerQuestion) {
+            blocks.push({
+              id: `blk_${Date.now()}_${blocks.length}_${Math.random().toString(36).slice(2, 6)}`,
+              lines: nonEmpty.slice(i, i + linesPerQuestion)
+            });
+          }
+          return blocks;
+        }
+
+        // Auto-Detect Strategy: split by blank separator paragraphs first
+        const rawChunks = [];
+        let currentChunk = [];
+        paragraphLines.forEach(line => {
+          if (line === '') {
+            if (currentChunk.length > 0) {
+              rawChunks.push(currentChunk);
+              currentChunk = [];
+            }
+          } else {
+            currentChunk.push(line);
+          }
+        });
+        if (currentChunk.length > 0) rawChunks.push(currentChunk);
+
+        // If a contiguous chunk exceeds 6 lines (blank lines omitted between questions), split at question cues
+        rawChunks.forEach(chunk => {
+          if (chunk.length <= 6) {
+            blocks.push({
+              id: `blk_${Date.now()}_${blocks.length}_${Math.random().toString(36).slice(2, 6)}`,
+              lines: chunk.slice()
+            });
+          } else {
+            let subBlock = [chunk[0]];
+            for (let i = 1; i < chunk.length; i++) {
+              const line = chunk[i];
+              if (subBlock.length >= 3 && (looksLikeQuestionStem(line) || subBlock.length >= 6)) {
+                blocks.push({
+                  id: `blk_${Date.now()}_${blocks.length}_${Math.random().toString(36).slice(2, 6)}`,
+                  lines: subBlock
+                });
+                subBlock = [line];
+              } else {
+                subBlock.push(line);
+              }
+            }
+            if (subBlock.length > 0) {
+              blocks.push({
+                id: `blk_${Date.now()}_${blocks.length}_${Math.random().toString(36).slice(2, 6)}`,
+                lines: subBlock
+              });
+            }
+          }
+        });
+
+        return blocks;
+      }
+
+      function evaluateBlock(block) {
+        const cleanLines = block.lines.map(l => l.trim()).filter(l => l.length > 0);
+        if (cleanLines.length < 3) {
+          return {
+            valid: false,
+            error: `Too few lines (${cleanLines.length}). Each MCQ requires 1 question line + 2 to 5 option lines.`,
+            lines: cleanLines
+          };
+        }
+        if (cleanLines.length > 6) {
+          return {
+            valid: false,
+            error: `Too many lines (${cleanLines.length}). Maximum is 1 question + 5 options (6 lines). Click "Split Here" on the next question line to separate.`,
+            lines: cleanLines
+          };
+        }
+        return {
+          valid: true,
+          error: null,
+          question: cleanLines[0],
+          options: cleanLines.slice(1), // options[0] is ALWAYS the correct answer
+          correctAnswer: cleanLines[1],
+          lines: cleanLines
+        };
+      }
+
+      async function extractBlocksFromJsonFile(file) {
+        const rawText = await file.text();
+        let parsed;
+        try {
+          parsed = JSON.parse(rawText);
+        } catch (err) {
+          throw new Error('Invalid JSON file: ' + err.message);
+        }
+
+        const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.questions) ? parsed.questions : null);
+        if (!list) {
+          throw new Error('JSON must be an array of MCQ objects or an object containing a "questions" array.');
+        }
+
+        const paragraphLines = [];
+        const blocks = [];
+
+        list.forEach((item, idx) => {
+          let lines = [];
+          if (Array.isArray(item)) {
+            lines = item.map(x => String(x).trim()).filter(Boolean);
+          } else if (item && typeof item === 'object') {
+            const q = String(item.question || item.stem || item.q || '').trim();
+            let opts = Array.isArray(item.options) ? item.options.map(o => String(o).trim()).filter(Boolean) : [];
+            if (typeof item.correctIndex === 'number' && item.correctIndex > 0 && item.correctIndex < opts.length) {
+              const [correctOpt] = opts.splice(item.correctIndex, 1);
+              opts.unshift(correctOpt);
+            }
+            if (q) lines.push(q);
+            lines = lines.concat(opts);
+          }
+
+          if (lines.length > 0) {
+            blocks.push({
+              id: `json_blk_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+              lines
+            });
+            paragraphLines.push(...lines, '');
+          }
+        });
+
+        while (paragraphLines.length > 0 && paragraphLines[paragraphLines.length - 1] === '') {
+          paragraphLines.pop();
+        }
+
+        return { paragraphLines, blocks };
+      }
+
+      /* --------------------------------------------------------------------------
+       * 6. IMPORT PREVIEW & MANUAL BOUNDARY CORRECTION EDITOR
+       * -------------------------------------------------------------------------- */
+      async function handleFilesUpload(fileList) {
+        const files = Array.from(fileList || []);
+        if (files.length === 0) return;
+        hideToast();
+
+        try {
+          let combinedParagraphLines = [];
+          let combinedBlocks = [];
+          const fileNames = [];
+
+          for (const file of files) {
+            const lower = file.name.toLowerCase();
+            fileNames.push(file.name);
+
+            if (lower.endsWith('.docx')) {
+              const lines = await extractParagraphLinesFromDocx(file);
+              const blocks = segmentLinesIntoBlocks(lines, 'auto');
+              if (combinedParagraphLines.length > 0) combinedParagraphLines.push('');
+              combinedParagraphLines = combinedParagraphLines.concat(lines);
+              combinedBlocks = combinedBlocks.concat(blocks);
+            } else if (lower.endsWith('.json')) {
+              const { paragraphLines, blocks } = await extractBlocksFromJsonFile(file);
+              if (combinedParagraphLines.length > 0) combinedParagraphLines.push('');
+              combinedParagraphLines = combinedParagraphLines.concat(paragraphLines);
+              combinedBlocks = combinedBlocks.concat(blocks);
+            } else {
+              throw new Error(`Unsupported file "${file.name}". Please upload .docx or .json files.`);
+            }
+          }
+
+          if (combinedBlocks.length === 0) {
+            showToast('No readable text lines were found in the selected file(s).', 'error');
+            return;
+          }
+
+          state.importStaging = {
+            fileName: fileNames.join(', '),
+            rawParagraphLines: combinedParagraphLines,
+            blocks: combinedBlocks
+          };
+
+          els.parseStrategySelect.value = 'auto';
+          els.importPreviewTitle.textContent = `Import Preview: ${state.importStaging.fileName}`;
+          renderImportPreview();
+          showView('importPreviewView');
+        } catch (err) {
+          console.error('Upload/Parse Error:', err);
+          showToast(`Import Error: ${escapeHtml(err.message)}`, 'error');
+        } finally {
+          els.mcqFileInput.value = '';
+        }
+      }
+
+      function renderImportPreview() {
+        const blocks = state.importStaging.blocks;
+        const existingKeys = new Set(state.savedQuestions.map(q => getDedupeKey(q.question)));
+        const seenInBatch = new Set();
+
+        let validCount = 0;
+        let errorCount = 0;
+        let duplicateCount = 0;
+
+        const cardsHtml = blocks.map((block, bIdx) => {
+          const evalRes = evaluateBlock(block);
+          let isDuplicate = false;
+
+          if (evalRes.valid) {
+            const key = getDedupeKey(evalRes.question);
+            if (existingKeys.has(key) || seenInBatch.has(key)) {
+              isDuplicate = true;
+              duplicateCount++;
+            } else {
+              seenInBatch.add(key);
+              validCount++;
+            }
+          } else {
+            errorCount++;
+          }
+
+          const borderClass = !evalRes.valid
+            ? 'border-rose-400 dark:border-rose-700 bg-rose-50/30 dark:bg-rose-950/20'
+            : isDuplicate
+              ? 'border-amber-300 dark:border-amber-800 bg-amber-50/30 dark:bg-amber-950/20'
+              : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900';
+
+          const statusBadge = !evalRes.valid
+            ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300">Needs Correction</span>`
+            : isDuplicate
+              ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">Duplicate (Will Skip)</span>`
+              : `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">Valid MCQ (${evalRes.options.length} Options)</span>`;
+
+          const linesHtml = block.lines.map((lineText, lIdx) => {
+            const isQuestionLine = lIdx === 0;
+            const isCorrectLine = lIdx === 1;
+
+            const roleLabel = isQuestionLine
+              ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-800 text-white dark:bg-slate-700 shrink-0">QUESTION</span>`
+              : isCorrectLine
+                ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-600 text-white shrink-0">CORRECT ANSWER</span>`
+                : `<span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300 shrink-0">Incorrect Option ${lIdx}</span>`;
+
+            const inputHighlight = isCorrectLine
+              ? 'border-emerald-400 dark:border-emerald-700 bg-emerald-50/50 dark:bg-emerald-950/30'
+              : isQuestionLine
+                ? 'border-teal-400 dark:border-teal-700 font-semibold'
+                : 'border-slate-300 dark:border-slate-700';
+
+            return `
+              <div class="flex flex-col sm:flex-row sm:items-center gap-2 p-2.5 rounded-xl bg-slate-50/80 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-800">
+                <div class="flex items-center justify-between sm:justify-start gap-2">
+                  ${roleLabel}
+                  <div class="flex items-center gap-1 sm:hidden">
+                    ${lIdx > 0 ? `<button type="button" data-action="split-here" data-block="${bIdx}" data-line="${lIdx}" class="px-2 py-1 rounded text-[11px] font-semibold bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300">Split Here</button>` : ''}
+                    ${lIdx > 0 ? `<button type="button" data-action="move-up" data-block="${bIdx}" data-line="${lIdx}" class="p-1 rounded bg-slate-200 dark:bg-slate-800 text-xs" title="Move Up">&uarr;</button>` : ''}
+                    ${lIdx < block.lines.length - 1 ? `<button type="button" data-action="move-down" data-block="${bIdx}" data-line="${lIdx}" class="p-1 rounded bg-slate-200 dark:bg-slate-800 text-xs" title="Move Down">&darr;</button>` : ''}
+                    <button type="button" data-action="delete-line" data-block="${bIdx}" data-line="${lIdx}" class="p-1 rounded bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 text-xs" title="Delete Line">&times;</button>
+                  </div>
+                </div>
+
+                <input type="text" data-block="${bIdx}" data-line="${lIdx}" value="${escapeHtml(lineText)}"
+                  class="import-line-input flex-1 rounded-lg border ${inputHighlight} bg-white dark:bg-slate-900 px-3 py-1.5 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-600" />
+
+                <div class="hidden sm:flex items-center gap-1 shrink-0">
+                  ${lIdx > 0 ? `<button type="button" data-action="split-here" data-block="${bIdx}" data-line="${lIdx}" class="px-2 py-1 rounded text-[11px] font-semibold bg-teal-50 hover:bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300 border border-teal-200 dark:border-teal-800" title="Start a new question at this line">Split Here</button>` : ''}
+                  ${lIdx > 0 ? `<button type="button" data-action="move-up" data-block="${bIdx}" data-line="${lIdx}" class="px-2 py-1 rounded bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold" title="Move line up">&uarr;</button>` : ''}
+                  ${lIdx < block.lines.length - 1 ? `<button type="button" data-action="move-down" data-block="${bIdx}" data-line="${lIdx}" class="px-2 py-1 rounded bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold" title="Move line down">&darr;</button>` : ''}
+                  <button type="button" data-action="delete-line" data-block="${bIdx}" data-line="${lIdx}" class="px-2 py-1 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 dark:bg-rose-950 dark:text-rose-300 text-xs font-bold" title="Delete line">&times;</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          return `
+            <div class="rounded-2xl border ${borderClass} p-4 sm:p-5 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Item #${bIdx + 1}</span>
+                  ${statusBadge}
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  ${bIdx > 0 ? `<button type="button" data-action="merge-prev" data-block="${bIdx}" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300">Merge into Previous</button>` : ''}
+                  <button type="button" data-action="add-option" data-block="${bIdx}" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-teal-50 hover:bg-teal-100 dark:bg-teal-950 dark:text-teal-300 text-teal-800">+ Add Option</button>
+                  <button type="button" data-action="remove-block" data-block="${bIdx}" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 dark:bg-rose-950 dark:text-rose-300 text-rose-700">Remove Item</button>
+                </div>
+              </div>
+
+              ${!evalRes.valid ? `<div class="mb-3 p-2.5 rounded-xl bg-rose-100/80 dark:bg-rose-950/70 text-xs font-semibold text-rose-800 dark:text-rose-200">${escapeHtml(evalRes.error)}</div>` : ''}
+
+              <div class="space-y-2">
+                ${linesHtml}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        els.previewValidCount.textContent = validCount;
+        els.previewErrorCount.textContent = errorCount;
+        els.previewDuplicateCount.textContent = duplicateCount;
+        els.confirmSaveImportBtn.disabled = validCount === 0;
+        els.confirmSaveImportBtn.textContent = `Save ${validCount} Valid Question${validCount === 1 ? '' : 's'} to Bank`;
+
+        els.importBlocksContainer.innerHTML = cardsHtml || `
+          <div class="p-8 text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-sm text-slate-500">
+            No items remaining in preview.
+          </div>
+        `;
+
+        document.querySelectorAll('.import-line-input').forEach(input => {
+          input.addEventListener('change', (e) => {
+            const bIdx = Number(e.target.getAttribute('data-block'));
+            const lIdx = Number(e.target.getAttribute('data-line'));
+            if (state.importStaging.blocks[bIdx]) {
+              state.importStaging.blocks[bIdx].lines[lIdx] = e.target.value;
+              renderImportPreview();
+            }
+          });
+        });
+
+        els.importBlocksContainer.querySelectorAll('button[data-action]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const action = btn.getAttribute('data-action');
+            const bIdx = Number(btn.getAttribute('data-block'));
+            const lIdx = Number(btn.getAttribute('data-line'));
+            const blocks = state.importStaging.blocks;
+            const blk = blocks[bIdx];
+            if (!blk) return;
+
+            if (action === 'split-here' && lIdx > 0) {
+              const firstPart = blk.lines.slice(0, lIdx);
+              const secondPart = blk.lines.slice(lIdx);
+              blk.lines = firstPart;
+              blocks.splice(bIdx + 1, 0, {
+                id: `blk_split_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                lines: secondPart
+              });
+            } else if (action === 'merge-prev' && bIdx > 0) {
+              blocks[bIdx - 1].lines = blocks[bIdx - 1].lines.concat(blk.lines);
+              blocks.splice(bIdx, 1);
+            } else if (action === 'move-up' && lIdx > 0) {
+              const temp = blk.lines[lIdx - 1];
+              blk.lines[lIdx - 1] = blk.lines[lIdx];
+              blk.lines[lIdx] = temp;
+            } else if (action === 'move-down' && lIdx < blk.lines.length - 1) {
+              const temp = blk.lines[lIdx + 1];
+              blk.lines[lIdx + 1] = blk.lines[lIdx];
+              blk.lines[lIdx] = temp;
+            } else if (action === 'delete-line') {
+              blk.lines.splice(lIdx, 1);
+              if (blk.lines.length === 0) blocks.splice(bIdx, 1);
+            } else if (action === 'add-option') {
+              blk.lines.push('New Option');
+            } else if (action === 'remove-block') {
+              blocks.splice(bIdx, 1);
+            }
+
+            renderImportPreview();
+          });
+        });
+      }
+
+      async function saveValidatedImportToBank() {
+        const existingKeys = new Set(state.savedQuestions.map(q => getDedupeKey(q.question)));
+        const newRecords = [];
+        let skippedDuplicates = 0;
+        let skippedInvalid = 0;
+
+        state.importStaging.blocks.forEach((blk, idx) => {
+          const evalRes = evaluateBlock(blk);
+          if (!evalRes.valid) {
+            skippedInvalid++;
+            return;
+          }
+          const key = getDedupeKey(evalRes.question);
+          if (existingKeys.has(key)) {
+            skippedDuplicates++;
+            return;
+          }
+          existingKeys.add(key);
+
+          newRecords.push({
+            id: `mcq_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 8)}`,
+            question: evalRes.question,
+            options: evalRes.options,           // options[0] is ALWAYS the correct answer
+            correctAnswer: evalRes.options[0],  // Identified & saved before any shuffling
+            sourceFile: state.importStaging.fileName,
+            createdAt: Date.now() + idx
+          });
+        });
+
+        if (newRecords.length === 0) {
+          showToast('No new unique valid questions to save (all items were duplicates or flagged).', 'warning');
+          return;
+        }
+
+        await putQuestionsBatch(newRecords);
+        state.savedQuestions = await getAllSavedQuestions();
+        renderDashboard();
+        showView('dashboardView');
+
+        let msg = `Successfully imported <strong>${newRecords.length}</strong> unique question(s) into your question bank.`;
+        if (skippedDuplicates > 0) msg += ` (${skippedDuplicates} duplicate(s) skipped.)`;
+        if (skippedInvalid > 0) msg += ` (${skippedInvalid} unparsed item(s) skipped.)`;
+        showToast(msg, 'success');
+      }
+
+      /* --------------------------------------------------------------------------
+       * 7. SAMPLE MCQS & REAL .DOCX DOWNLOADER VIA JSZIP
+       * -------------------------------------------------------------------------- */
+      const SAMPLE_UNLABELED_MCQS = [
+        [
+          "Which organism causes typhoid fever?",
+          "Salmonella Typhi",
+          "Escherichia coli",
+          "Shigella dysenteriae",
+          "Vibrio cholerae"
+        ],
+        [
+          "What is the normal adult resting heart rate?",
+          "60–100 beats/minute",
+          "40–60 beats/minute",
+          "100–120 beats/minute",
+          "120–140 beats/minute"
+        ],
+        [
+          "Which cranial nerve exits the skull through the stylomastoid foramen?",
+          "Facial nerve (CN VII)",
+          "Trigeminal nerve (CN V)",
+          "Glossopharyngeal nerve (CN IX)",
+          "Vagus nerve (CN X)"
+        ],
+        [
+          "Deficiency of which vitamin impairs collagen hydroxylation and causes scurvy?",
+          "Vitamin C (Ascorbic acid)",
+          "Vitamin B1 (Thiamine)",
+          "Vitamin D (Cholecalciferol)",
+          "Vitamin K (Phylloquinone)"
+        ],
+        [
+          "What is the first-line medication for preventing and treating eclamptic seizures?",
+          "Magnesium sulfate",
+          "Diazepam",
+          "Phenytoin",
+          "Haloperidol"
+        ],
+        [
+          "Occlusion of which coronary artery most commonly causes an inferior wall myocardial infarction?",
+          "Right coronary artery",
+          "Left anterior descending artery",
+          "Left circumflex artery",
+          "Internal thoracic artery"
+        ],
+        [
+          "Which immunoglobulin class crosses the human placenta to confer passive fetal immunity?",
+          "IgG",
+          "IgM",
+          "IgA",
+          "IgE"
+        ],
+        [
+          "What is the specific antidote for acute acetaminophen (paracetamol) hepatotoxicity?",
+          "N-acetylcysteine",
+          "Naloxone",
+          "Flumazenil",
+          "Atropine"
+        ],
+        [
+          "Which hormone released from the posterior pituitary increases collecting duct water permeability?",
+          "Antidiuretic hormone (Vasopressin)",
+          "Aldosterone",
+          "Atrial natriuretic peptide",
+          "Parathyroid hormone"
+        ],
+        [
+          "Which gastric mucosal cell type secretes hydrochloric acid and intrinsic factor?",
+          "Parietal cells",
+          "Chief cells",
+          "G cells",
+          "Goblet cells"
+        ]
+      ];
+
+      async function downloadSampleDocxFile() {
+        if (typeof window.JSZip === 'undefined') {
+          showToast('JSZip library could not be loaded. Please check your internet connection.', 'error');
+          return;
+        }
+
+        const paragraphsXml = [];
+        SAMPLE_UNLABELED_MCQS.forEach((group, idx) => {
+          group.forEach(line => {
+            paragraphsXml.push(`<w:p><w:r><w:t xml:space="preserve">${escapeHtml(line)}</w:t></w:r></w:p>`);
+          });
+          if (idx < SAMPLE_UNLABELED_MCQS.length - 1) {
+            paragraphsXml.push(`<w:p/>`);
+          }
+        });
+
+        const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:body>
+    ${paragraphsXml.join('\n    ')}
+  </w:body>
+</w:document>`;
+
+        const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+</Types>`;
+
+        const relsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+</Relationships>`;
+
+        const zip = new window.JSZip();
+        zip.file('[Content_Types].xml', contentTypesXml);
+        zip.folder('_rels').file('.rels', relsXml);
+        zip.folder('word').file('document.xml', documentXml);
+
+        const blob = await zip.generateAsync({
+          type: 'blob',
+          mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        });
+
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Sample_Medical_MCQs_Unlabeled.docx';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        showToast('Downloaded <strong>Sample_Medical_MCQs_Unlabeled.docx</strong> in your exact unlabeled format. You can open it in Word or upload it directly above!', 'info');
+      }
+
+      /* --------------------------------------------------------------------------
+       * 8. FISHER-YATES SHUFFLING & SINGLE-CONTINUOUS-TIMER CBT ENGINE
+       * -------------------------------------------------------------------------- */
+      function fisherYatesShuffle(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          let j;
+          if (window.crypto && window.crypto.getRandomValues) {
+            const buf = new Uint32Array(1);
+            window.crypto.getRandomValues(buf);
+            j = buf[0] % (i + 1);
+          } else {
+            j = Math.floor(Math.random() * (i + 1));
+          }
+          const tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
+        }
+        return copy;
+      }
+
+      function prepareRandomizedExam(allQuestions, requestedCount) {
+        const shuffledQuestions = fisherYatesShuffle(allQuestions);
+        const limit = (requestedCount === 'all' || Number(requestedCount) >= shuffledQuestions.length)
+          ? shuffledQuestions.length
+          : Number(requestedCount);
+
+        return shuffledQuestions.slice(0, limit).map((item, idx) => {
+          // Index 0 in saved question is ALWAYS the correct answer
+          const optionObjects = item.options.map((optText, optIdx) => ({
+            text: optText,
+            isCorrect: optIdx === 0
+          }));
+
+          const randomizedOptions = fisherYatesShuffle(optionObjects);
+          const correctIndex = randomizedOptions.findIndex(o => o.isCorrect);
+
+          return {
+            examNumber: idx + 1,
+            id: item.id,
+            question: item.question,
+            options: randomizedOptions.map(o => o.text),
+            correctIndex: correctIndex
+          };
+        });
+      }
+
+      function stopContinuousExamTimer() {
+        if (state.exam.timerId !== null) {
+          clearInterval(state.exam.timerId);
+          state.exam.timerId = null;
+        }
+      }
+
+      function startExamination() {
+        if (state.savedQuestions.length === 0) {
+          showToast('Your question bank is empty. Upload an MCQ file or load the sample bank first.', 'warning');
+          return;
+        }
+
+        hideToast();
+        stopContinuousExamTimer();
+
+        const requestedCount = els.examQuestionCountSelect.value;
+        const randomizedItems = prepareRandomizedExam(state.savedQuestions, requestedCount);
+        const totalDurationSec = randomizedItems.length * SECONDS_PER_MCQ;
+
+        state.exam = {
+          active: true,
+          submitted: false,
+          questions: randomizedItems,
+          userSelections: new Array(randomizedItems.length).fill(null),
+          currentIndex: 0,
+          totalDurationSec: totalDurationSec,
+          examStartPerf: performance.now(), // Started once; NEVER reset or paused!
+          timerId: null
+        };
+
+        showView('examView');
+        renderExamWorkspace();
+        startSingleContinuousTimer();
+      }
+
+      /**
+       * Starts ONE SINGLE CONTINUOUS COUNTDOWN TIMER for the entire exam.
+       * Uses monotonic `performance.now()` delta from `examStartPerf` so navigating,
+       * selecting, or changing answers never alters, pauses, or resets the clock.
+       */
+      function startSingleContinuousTimer() {
+        stopContinuousExamTimer();
+        updateContinuousClockUI(state.exam.totalDurationSec);
+
+        state.exam.timerId = setInterval(() => {
+          const exam = state.exam;
+          if (!exam.active || exam.submitted) {
+            stopContinuousExamTimer();
+            return;
+          }
+
+          const elapsedSec = (performance.now() - exam.examStartPerf) / 1000;
+          const remainingSec = exam.totalDurationSec - elapsedSec;
+
+          if (remainingSec <= 0) {
+            updateContinuousClockUI(0);
+            finalizeExamination(true); // Auto-submit entire exam on timeout
+          } else {
+            updateContinuousClockUI(remainingSec);
+          }
+        }, 250);
+      }
+
+      function updateContinuousClockUI(remainingSec) {
+        const total = Math.max(1, state.exam.totalDurationSec);
+        const ratio = Math.max(0, Math.min(1, remainingSec / total));
+        const pct = Math.round(ratio * 100);
+
+        els.timerClockDisplay.textContent = formatDurationClock(remainingSec);
+        els.timerPercentLabel.textContent = `${pct}%`;
+        els.timerProgressBar.style.width = `${ratio * 100}%`;
+
+        // Color cues when overall exam time is running low (<= 10% or <= 30s)
+        if (remainingSec <= 30 || ratio <= 0.1) {
+          els.timerBadge.className = 'flex items-center gap-2.5 px-4 py-2 rounded-xl border-2 border-rose-600 bg-rose-50 dark:bg-rose-950/80 text-rose-800 dark:text-rose-200';
+          els.timerProgressBar.className = 'h-full bg-rose-600 timer-bar-fill rounded-full';
+        } else if (ratio <= 0.25) {
+          els.timerBadge.className = 'flex items-center gap-2.5 px-4 py-2 rounded-xl border-2 border-amber-500 bg-amber-50 dark:bg-amber-950/80 text-amber-900 dark:text-amber-200';
+          els.timerProgressBar.className = 'h-full bg-amber-500 timer-bar-fill rounded-full';
+        } else {
+          els.timerBadge.className = 'flex items-center gap-2.5 px-4 py-2 rounded-xl border-2 border-teal-600 bg-teal-50 dark:bg-teal-950/70 text-teal-900 dark:text-teal-200';
+          els.timerProgressBar.className = 'h-full bg-teal-600 timer-bar-fill rounded-full';
+        }
+      }
+
+      /**
+       * Renders the current question, option buttons, Previous/Next controls, and Question Navigator Grid.
+       * Does NOT touch or reset the continuous timer.
+       */
+      function renderExamWorkspace() {
+        const exam = state.exam;
+        if (!exam.active || exam.submitted) return;
+
+        const idx = exam.currentIndex;
+        const total = exam.questions.length;
+        const currentItem = exam.questions[idx];
+        const selectedOptionIdx = exam.userSelections[idx];
+
+        const attemptedCount = exam.userSelections.filter(v => v !== null).length;
+        const remainingUnansweredCount = total - attemptedCount;
+
+        els.examQuestionCounter.textContent = `Question ${idx + 1} of ${total}`;
+        els.examAttemptedCount.textContent = attemptedCount;
+        els.examRemainingCount.textContent = remainingUnansweredCount;
+
+        els.examQuestionText.textContent = currentItem.question;
+
+        const letters = ['A', 'B', 'C', 'D', 'E'];
+        els.examOptionsContainer.innerHTML = currentItem.options.map((optText, optIdx) => {
+          const isSelected = selectedOptionIdx === optIdx;
+          const btnStyle = isSelected
+            ? 'border-teal-600 bg-teal-50 dark:bg-teal-950/60 ring-1 ring-teal-600'
+            : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 hover:border-teal-500 dark:hover:border-teal-500 hover:bg-teal-50/40 dark:hover:bg-teal-950/30';
+
+          const badgeStyle = isSelected
+            ? 'bg-teal-600 border-teal-600 text-white'
+            : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200';
+
+          return `
+            <button type="button" data-opt-idx="${optIdx}"
+              class="cbt-option-btn w-full text-left p-4 sm:p-5 rounded-xl border-2 ${btnStyle} transition flex items-start gap-3.5 focus:outline-none focus:ring-2 focus:ring-teal-600">
+              <span class="w-8 h-8 rounded-lg border ${badgeStyle} font-bold text-sm flex items-center justify-center shrink-0">
+                ${letters[optIdx] || optIdx + 1}
+              </span>
+              <span class="text-base sm:text-lg font-medium text-slate-800 dark:text-slate-100 leading-snug pt-0.5">
+                ${escapeHtml(optText)}
+              </span>
+            </button>
+          `;
+        }).join('');
+
+        // Bind option selection (allows selecting or changing answer freely; never auto-advances)
+        document.querySelectorAll('.cbt-option-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (!state.exam.active || state.exam.submitted) return;
+            const chosen = Number(btn.getAttribute('data-opt-idx'));
+            state.exam.userSelections[state.exam.currentIndex] = chosen;
+            renderExamWorkspace();
+          });
+        });
+
+        // Previous / Clear / Next button states
+        els.prevQuestionBtn.disabled = idx === 0;
+        els.clearSelectionBtn.disabled = selectedOptionIdx === null;
+        els.nextQuestionBtnLabel.textContent = (idx === total - 1) ? 'Review & Finish' : 'Next →';
+
+        // Render Question-Number Navigation Grid
+        els.questionNavGrid.innerHTML = exam.questions.map((_, qIdx) => {
+          const isCurrent = qIdx === idx;
+          const isAnswered = exam.userSelections[qIdx] !== null;
+
+          let cellClass = 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-teal-500';
+          if (isCurrent) {
+            cellClass = 'bg-teal-600 border-teal-600 text-white font-extrabold shadow-xs';
+          } else if (isAnswered) {
+            cellClass = 'bg-emerald-50 dark:bg-emerald-950/70 border-emerald-500 text-emerald-800 dark:text-emerald-300 font-bold';
+          }
+
+          return `
+            <button type="button" data-nav-idx="${qIdx}"
+              class="nav-grid-btn h-10 rounded-lg border text-xs font-semibold tabular-nums transition flex items-center justify-center ${cellClass}"
+              aria-label="Go to Question ${qIdx + 1}">
+              ${qIdx + 1}
+            </button>
+          `;
+        }).join('');
+
+        document.querySelectorAll('.nav-grid-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (!state.exam.active || state.exam.submitted) return;
+            state.exam.currentIndex = Number(btn.getAttribute('data-nav-idx'));
+            renderExamWorkspace();
+          });
+        });
+      }
+
+      /**
+       * Finalizes the entire examination once (idempotent guard prevents duplicate submissions).
+       * Marks questions without selected answers as 'unanswered' (not incorrect).
+       */
+      async function finalizeExamination(timedOut = false) {
+        const exam = state.exam;
+        if (!exam.active || exam.submitted) return;
+
+        // Lock submission immediately to prevent duplicate timer or click submissions
+        exam.submitted = true;
+        exam.active = false;
+        stopContinuousExamTimer();
+
+        const totalQuestions = exam.questions.length;
+        let correctCount = 0;
+        let incorrectCount = 0;
+        let unansweredCount = 0;
+
+        const details = exam.questions.map((qObj, idx) => {
+          const selectedIdx = exam.userSelections[idx];
+          if (selectedIdx === null || selectedIdx === undefined) {
+            unansweredCount++;
+            return {
+              examNumber: qObj.examNumber,
+              question: qObj.question,
+              options: qObj.options,
+              correctIndex: qObj.correctIndex,
+              selectedIndex: null,
+              isCorrect: false,
+              status: 'unanswered'
+            };
+          } else if (selectedIdx === qObj.correctIndex) {
+            correctCount++;
+            return {
+              examNumber: qObj.examNumber,
+              question: qObj.question,
+              options: qObj.options,
+              correctIndex: qObj.correctIndex,
+              selectedIndex: selectedIdx,
+              isCorrect: true,
+              status: 'answered'
+            };
+          } else {
+            incorrectCount++;
+            return {
+              examNumber: qObj.examNumber,
+              question: qObj.question,
+              options: qObj.options,
+              correctIndex: qObj.correctIndex,
+              selectedIndex: selectedIdx,
+              isCorrect: false,
+              status: 'answered'
+            };
+          }
+        });
+
+        const percentage = totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
+        const actualElapsedSec = timedOut
+          ? exam.totalDurationSec
+          : Math.min(exam.totalDurationSec, Math.max(1, Math.round((performance.now() - exam.examStartPerf) / 1000)));
+        const timeTakenFormatted = formatDurationClock(actualElapsedSec);
+
+        const resultRecord = {
+          completedAt: new Date().toISOString(),
+          totalQuestions,
+          correctCount,
+          incorrectCount,
+          unansweredCount,
+          percentage,
+          totalElapsedSec: actualElapsedSec,
+          timeTakenFormatted,
+          timedOut,
+          details
+        };
+
+        try {
+          await saveExamResultToDB(resultRecord);
+          state.examHistory = await getAllExamResults();
+        } catch (err) {
+          console.error('Failed to persist exam result:', err);
+        }
+
+        state.viewedResult = resultRecord;
+        state.reviewFilter = 'all';
+        renderDashboard();
+        renderResultsPage(resultRecord);
+        showView('resultsView');
+
+        if (timedOut) {
+          showToast('Total examination time expired. Your answers have been automatically submitted.', 'warning');
+        }
+      }
+
+      /* --------------------------------------------------------------------------
+       * 9. DASHBOARD, SAVED BANK VIEWER & RESULTS REVIEW RENDERING
+       * -------------------------------------------------------------------------- */
+      function updateLiveDurationPreview() {
+        const totalAvailable = state.savedQuestions.length;
+        const rawVal = els.examQuestionCountSelect.value;
+        const effectiveCount = (rawVal === 'all' || Number(rawVal) > totalAvailable)
+          ? totalAvailable
+          : Number(rawVal);
+
+        const totalSec = effectiveCount * SECONDS_PER_MCQ;
+        const formatted = formatDurationClock(totalSec);
+
+        els.liveCalculatedDurationBadge.textContent = formatted;
+        els.liveCalculatedFormulaText.textContent = `${effectiveCount} MCQ${effectiveCount === 1 ? '' : 's'} × 15 seconds = ${totalSec} seconds (${formatted}) continuous time.`;
+      }
+
+      function renderDashboard() {
+        const count = state.savedQuestions.length;
+        els.statTotalQuestions.textContent = count;
+        els.previewBtnCount.textContent = count;
+        els.previewBankBtn.disabled = count === 0;
+        els.clearBankBtn.disabled = count === 0;
+        els.startExamBtn.disabled = count === 0;
+
+        // Update dropdown options with calculated MM:SS or HH:MM:SS durations
+        const select = els.examQuestionCountSelect;
+        const allFormatted = formatDurationClock(count * SECONDS_PER_MCQ);
+        select.options[0].textContent = `All Available Questions (${count} MCQs — ${allFormatted})`;
+
+        const presets = [10, 20, 50, 100, 200, 300];
+        presets.forEach((n, idx) => {
+          const opt = select.options[idx + 1];
+          if (!opt) return;
+          const durStr = formatDurationClock(n * SECONDS_PER_MCQ);
+          opt.textContent = (count > 0 && n > count)
+            ? `${n} Questions (Uses all ${count} available — ${allFormatted})`
+            : `${n} Questions (${durStr})`;
+        });
+
+        updateLiveDurationPreview();
+
+        // History Summary & Table
+        const history = state.examHistory;
+        els.statExamsCount.textContent = history.length;
+
+        if (history.length > 0) {
+          const avg = Math.round(history.reduce((acc, r) => acc + r.percentage, 0) / history.length);
+          els.statAvgScore.textContent = `Average Score: ${avg}%`;
+          els.clearHistoryBtn.classList.remove('hidden');
+          els.historyEmptyState.classList.add('hidden');
+          els.historyTableWrapper.classList.remove('hidden');
+
+          els.historyTableBody.innerHTML = history.map((item, idx) => {
+            const dateText = new Date(item.completedAt).toLocaleString(undefined, {
+              month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit'
+            });
+            const badgeClass = item.percentage >= 70
+              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+              : item.percentage >= 50
+                ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300';
+
+            return `
+              <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+                <td class="py-3 pr-4 whitespace-nowrap text-slate-700 dark:text-slate-300">${escapeHtml(dateText)}</td>
+                <td class="py-3 px-3 font-bold text-slate-900 dark:text-white tabular-nums">${item.correctCount} / ${item.totalQuestions}</td>
+                <td class="py-3 px-3">
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-bold tabular-nums ${badgeClass}">${item.percentage}%</span>
+                </td>
+                <td class="py-3 px-3 text-xs tabular-nums">
+                  <span class="text-emerald-600 dark:text-emerald-400 font-semibold">${item.correctCount} Correct</span> &bull;
+                  <span class="text-rose-600 dark:text-rose-400 font-semibold">${item.incorrectCount} Wrong</span> &bull;
+                  <span class="text-amber-600 dark:text-amber-400 font-semibold">${item.unansweredCount} Unanswered</span>
+                </td>
+                <td class="py-3 px-3 font-mono text-xs text-slate-600 dark:text-slate-400 tabular-nums">${escapeHtml(item.timeTakenFormatted)}</td>
+                <td class="py-3 pl-3 text-right">
+                  <button type="button" data-hist-idx="${idx}" class="open-history-review-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-50 hover:bg-teal-100 text-teal-800 dark:bg-teal-950 dark:hover:bg-teal-900 dark:text-teal-300 transition">
+                    Review
+                  </button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+
+          document.querySelectorAll('.open-history-review-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const record = state.examHistory[Number(btn.getAttribute('data-hist-idx'))];
+              if (record) {
+                state.viewedResult = record;
+                state.reviewFilter = 'all';
+                renderResultsPage(record);
+                showView('resultsView');
+              }
+            });
+          });
+        } else {
+          els.statAvgScore.textContent = 'Average Score: —';
+          els.clearHistoryBtn.classList.add('hidden');
+          els.historyEmptyState.classList.remove('hidden');
+          els.historyTableWrapper.classList.add('hidden');
+        }
+      }
+
+      function renderSavedBankList(searchQuery = '') {
+        const qLower = searchQuery.trim().toLowerCase();
+        const filtered = state.savedQuestions.filter(item => {
+          if (!qLower) return true;
+          return item.question.toLowerCase().includes(qLower) ||
+                 item.options.some(o => o.toLowerCase().includes(qLower));
+        });
+
+        els.savedBankTotalLabel.textContent = state.savedQuestions.length;
+
+        if (filtered.length === 0) {
+          els.savedBankList.innerHTML = `
+            <div class="py-8 text-center text-sm text-slate-500 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">
+              No saved questions match your search.
+            </div>
+          `;
+          return;
+        }
+
+        els.savedBankList.innerHTML = filtered.map((item, idx) => `
+          <div class="p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/50">
+            <div class="flex items-start justify-between gap-3">
+              <div class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                <span class="text-teal-700 dark:text-teal-400 mr-1.5">#${idx + 1}.</span>${escapeHtml(item.question)}
+              </div>
+              <button type="button" data-del-id="${escapeHtml(item.id)}" class="delete-saved-q-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-rose-700 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-950 shrink-0">
+                Delete
+              </button>
+            </div>
+            <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm">
+              ${item.options.map((opt, oIdx) => `
+                <div class="px-3 py-2 rounded-xl border ${oIdx === 0
+                  ? 'border-emerald-400 dark:border-emerald-700 bg-emerald-50/90 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200 font-semibold'
+                  : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'} flex items-center justify-between gap-2">
+                  <span>${escapeHtml(opt)}</span>
+                  ${oIdx === 0 ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-600 text-white shrink-0">CORRECT</span>' : ''}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `).join('');
+
+        document.querySelectorAll('.delete-saved-q-btn').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const id = btn.getAttribute('data-del-id');
+            await deleteSingleQuestionFromDB(id);
+            state.savedQuestions = await getAllSavedQuestions();
+            renderDashboard();
+            renderSavedBankList(els.bankSearchInput.value);
+          });
+        });
+      }
+
+      function renderResultsPage(record) {
+        els.resTotalQuestions.textContent = record.totalQuestions;
+        els.resCorrectAnswers.textContent = record.correctCount;
+        els.resIncorrectAnswers.textContent = record.incorrectCount;
+        els.resUnansweredQuestions.textContent = record.unansweredCount;
+        els.resPercentageScore.textContent = `${record.percentage}%`;
+        els.resTotalExamTime.textContent = record.timeTakenFormatted;
+
+        const dateStr = new Date(record.completedAt).toLocaleString(undefined, {
+          dateStyle: 'medium', timeStyle: 'short'
+        });
+        els.resultTimestampSubtitle.textContent = `Completed ${dateStr}${record.timedOut ? ' (Auto-Submitted on Time Expiry)' : ''}`;
+
+        if (record.percentage >= 70) {
+          els.resultGradeBadge.textContent = 'PASSING SCORE (≥70%)';
+          els.resultGradeBadge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300';
+        } else {
+          els.resultGradeBadge.textContent = 'NEEDS FURTHER PRACTICE (<70%)';
+          els.resultGradeBadge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300';
+        }
+
+        document.querySelectorAll('.review-filter-btn').forEach(btn => {
+          const isSelected = btn.getAttribute('data-review-filter') === state.reviewFilter;
+          btn.className = isSelected
+            ? 'review-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 text-white'
+            : 'review-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
+        });
+
+        renderReviewCards();
+      }
+
+      function renderReviewCards() {
+        const record = state.viewedResult;
+        if (!record) return;
+
+        const filtered = record.details.filter(item => {
+          if (state.reviewFilter === 'correct') return item.status === 'answered' && item.isCorrect;
+          if (state.reviewFilter === 'incorrect') return item.status === 'answered' && !item.isCorrect;
+          if (state.reviewFilter === 'unanswered') return item.status === 'unanswered';
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          els.reviewListContainer.innerHTML = `
+            <div class="py-8 text-center text-sm text-slate-500 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">
+              No questions in this filter category.
+            </div>
+          `;
+          return;
+        }
+
+        const letters = ['A', 'B', 'C', 'D', 'E'];
+
+        els.reviewListContainer.innerHTML = filtered.map(item => {
+          const statusBadge = item.status === 'unanswered'
+            ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">Unanswered</span>`
+            : item.isCorrect
+              ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">Correct</span>`
+              : `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300">Incorrect</span>`;
+
+          const optionsHtml = item.options.map((optText, idx) => {
+            const isCorrectOpt = idx === item.correctIndex;
+            const isUserChoice = item.selectedIndex === idx;
+
+            let cardStyle = 'border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-950/40 text-slate-700 dark:text-slate-300';
+            let badgeStyle = 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300';
+            let rightTag = '';
+
+            if (isCorrectOpt) {
+              cardStyle = 'border-emerald-500 bg-emerald-50/90 dark:bg-emerald-950/50 text-emerald-950 dark:text-emerald-100 font-semibold';
+              badgeStyle = 'bg-emerald-600 border-emerald-600 text-white';
+              rightTag = isUserChoice
+                ? `<span class="ml-auto shrink-0 px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-700 text-white">Your Answer &check; (Correct)</span>`
+                : `<span class="ml-auto shrink-0 px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-600 text-white">Correct Answer</span>`;
+            } else if (isUserChoice) {
+              cardStyle = 'border-rose-500 bg-rose-50/90 dark:bg-rose-950/50 text-rose-950 dark:text-rose-100 font-semibold';
+              badgeStyle = 'bg-rose-600 border-rose-600 text-white';
+              rightTag = `<span class="ml-auto shrink-0 px-2 py-0.5 rounded text-[11px] font-bold bg-rose-600 text-white">Your Answer &times;</span>`;
+            }
+
+            return `
+              <div class="p-3 rounded-xl border ${cardStyle} flex items-center gap-3 text-sm">
+                <span class="w-7 h-7 rounded-lg border ${badgeStyle} font-bold text-xs flex items-center justify-center shrink-0">
+                  ${letters[idx] || idx + 1}
+                </span>
+                <span class="flex-1 leading-snug">${escapeHtml(optText)}</span>
+                ${rightTag}
+              </div>
+            `;
+          }).join('');
+
+          return `
+            <article class="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Question #${item.examNumber}
+                </span>
+                ${statusBadge}
+              </div>
+              <p class="text-base sm:text-lg font-semibold text-slate-900 dark:text-slate-100 leading-relaxed whitespace-pre-line mb-4">
+                ${escapeHtml(item.question)}
+              </p>
+              <div class="space-y-2">
+                ${optionsHtml}
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      /* --------------------------------------------------------------------------
+       * 10. EVENT BINDINGS & STARTUP
+       * -------------------------------------------------------------------------- */
+      function bindEvents() {
+        els.themeToggleBtn.addEventListener('click', toggleTheme);
+        els.closeToastBtn.addEventListener('click', hideToast);
+
+        els.brandHomeBtn.addEventListener('click', () => {
+          if (state.exam.active && !state.exam.submitted) {
+            openModal({
+              title: 'Leave Active Examination?',
+              bodyHtml: 'Your continuous examination timer is currently running. Returning to the dashboard will submit your examination now.',
+              confirmText: 'Submit & Go Home',
+              danger: true,
+              onConfirm: () => finalizeExamination(false)
+            });
+          } else {
+            showView('dashboardView');
+          }
+        });
+
+        // Format & GitHub Pages Guide Modal
+        els.openFormatGuideBtn.addEventListener('click', () => {
+          openModal({
+            title: 'Unlabeled MCQ Format & GitHub Pages Deployment',
+            hideCancel: true,
+            confirmText: 'Close Guide',
+            bodyHtml: `
+              <div class="space-y-4 text-xs sm:text-sm">
+                <div>
+                  <h4 class="font-bold text-slate-900 dark:text-white">1. Exact Word (.docx) MCQ Format (No A/B/C/D Labels)</h4>
+                  <p class="mt-1">Write the question on one line, followed immediately by 2–5 options on separate lines. <strong>The FIRST line after the question is ALWAYS saved as the Correct Answer:</strong></p>
+                  <pre class="mt-2 p-3 rounded-xl bg-slate-100 dark:bg-slate-950 font-mono text-xs overflow-x-auto text-slate-800 dark:text-slate-200">Which organism causes typhoid fever?
+
+Salmonella Typhi
+Escherichia coli
+Shigella dysenteriae
+Vibrio cholerae</pre>
+                </div>
+                <div>
+                  <h4 class="font-bold text-slate-900 dark:text-white">2. Continuous Timer Calculation</h4>
+                  <p class="mt-1">One continuous timer runs for the entire exam: <code class="font-mono">Total Seconds = Selected MCQs &times; 15</code> (e.g., 10 MCQs = 02:30, 100 MCQs = 25:00, 300 MCQs = 01:15:00).</p>
+                </div>
+                <div>
+                  <h4 class="font-bold text-slate-900 dark:text-white">3. Publish Free on GitHub Pages</h4>
+                  <ol class="list-decimal list-inside mt-1 space-y-1">
+                    <li>Create a new GitHub repository (e.g., <code class="font-mono">medcore-cbt</code>).</li>
+                    <li>Upload this single file named <code class="font-mono">index.html</code> to the repository root.</li>
+                    <li>Open <strong>Settings &rarr; Pages</strong>, select branch <code class="font-mono">main</code> and folder <code class="font-mono">/ (root)</code>, and click <strong>Save</strong>.</li>
+                    <li>Access <code class="font-mono">https://&lt;your-username&gt;.github.io/medcore-cbt/</code> on any iPad, phone, or desktop.</li>
+                  </ol>
+                </div>
+              </div>
+            `
+          });
+        });
+
+        // File Input & Drag-and-Drop
+        els.mcqFileInput.addEventListener('change', (e) => {
+          if (e.target.files && e.target.files.length > 0) {
+            handleFilesUpload(e.target.files);
+          }
+        });
+
+        ['dragenter', 'dragover'].forEach(evt => {
+          els.dropZone.addEventListener(evt, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            els.dropZone.classList.add('border-teal-600', 'bg-teal-50/60', 'dark:bg-teal-950/40');
+          });
+        });
+
+        ['dragleave', 'drop'].forEach(evt => {
+          els.dropZone.addEventListener(evt, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            els.dropZone.classList.remove('border-teal-600', 'bg-teal-50/60', 'dark:bg-teal-950/40');
+          });
+        });
+
+        els.dropZone.addEventListener('drop', (e) => {
+          if (e.dataTransfer?.files?.length) {
+            handleFilesUpload(e.dataTransfer.files);
+          }
+        });
+
+        // Load Sample into Import Preview
+        els.loadSampleBtn.addEventListener('click', () => {
+          const paragraphLines = [];
+          SAMPLE_UNLABELED_MCQS.forEach((group, idx) => {
+            paragraphLines.push(...group);
+            if (idx < SAMPLE_UNLABELED_MCQS.length - 1) paragraphLines.push('');
+          });
+
+          state.importStaging = {
+            fileName: 'Sample_Unlabeled_Medical_MCQs (10 Items)',
+            rawParagraphLines: paragraphLines,
+            blocks: segmentLinesIntoBlocks(paragraphLines, 'auto')
+          };
+
+          els.parseStrategySelect.value = 'auto';
+          els.importPreviewTitle.textContent = `Import Preview: ${state.importStaging.fileName}`;
+          renderImportPreview();
+          showView('importPreviewView');
+        });
+
+        // Download Real Sample .docx File
+        els.downloadSampleDocxBtn.addEventListener('click', downloadSampleDocxFile);
+
+        // Import Preview Strategy & Actions
+        els.parseStrategySelect.addEventListener('change', (e) => {
+          state.importStaging.blocks = segmentLinesIntoBlocks(state.importStaging.rawParagraphLines, e.target.value);
+          renderImportPreview();
+        });
+
+        els.cancelImportBtn.addEventListener('click', () => showView('dashboardView'));
+        els.confirmSaveImportBtn.addEventListener('click', saveValidatedImportToBank);
+
+        // Saved Bank Preview & Clear
+        els.previewBankBtn.addEventListener('click', () => {
+          els.bankSearchInput.value = '';
+          renderSavedBankList('');
+          showView('savedBankView');
+        });
+
+        els.backFromBankBtn.addEventListener('click', () => showView('dashboardView'));
+        els.bankSearchInput.addEventListener('input', (e) => renderSavedBankList(e.target.value));
+
+        els.clearBankBtn.addEventListener('click', () => {
+          openModal({
+            title: 'Clear All Uploaded Questions?',
+            bodyHtml: `This will permanently delete all <strong>${state.savedQuestions.length}</strong> saved questions from IndexedDB storage. Past examination history will be preserved.`,
+            confirmText: 'Clear Question Bank',
+            danger: true,
+            onConfirm: async () => {
+              await clearAllQuestionsFromDB();
+              state.savedQuestions = [];
+              renderDashboard();
+              showToast('Question bank cleared.', 'info');
+            }
+          });
+        });
+
+        // Clear History
+        els.clearHistoryBtn.addEventListener('click', () => {
+          openModal({
+            title: 'Clear Examination History?',
+            bodyHtml: 'Are you sure you want to delete all saved examination results and review records?',
+            confirmText: 'Clear History',
+            danger: true,
+            onConfirm: async () => {
+              await clearAllResultsFromDB();
+              state.examHistory = [];
+              renderDashboard();
+              showToast('Examination history cleared.', 'info');
+            }
+          });
+        });
+
+        // Live duration update on dropdown change
+        els.examQuestionCountSelect.addEventListener('change', updateLiveDurationPreview);
+
+        // Start Exam & Navigation Controls
+        els.startExamBtn.addEventListener('click', startExamination);
+
+        els.prevQuestionBtn.addEventListener('click', () => {
+          if (!state.exam.active || state.exam.submitted) return;
+          if (state.exam.currentIndex > 0) {
+            state.exam.currentIndex--;
+            renderExamWorkspace();
+          }
+        });
+
+        els.clearSelectionBtn.addEventListener('click', () => {
+          if (!state.exam.active || state.exam.submitted) return;
+          state.exam.userSelections[state.exam.currentIndex] = null;
+          renderExamWorkspace();
+        });
+
+        els.nextQuestionBtn.addEventListener('click', () => {
+          if (!state.exam.active || state.exam.submitted) return;
+          if (state.exam.currentIndex < state.exam.questions.length - 1) {
+            state.exam.currentIndex++;
+            renderExamWorkspace();
+          } else {
+            // On last question, prompt to finish examination
+            const unanswered = state.exam.userSelections.filter(v => v === null).length;
+            openModal({
+              title: 'Submit Examination?',
+              bodyHtml: unanswered > 0
+                ? `You have reached the final question with <strong>${unanswered}</strong> unanswered question(s). Unanswered questions will be marked as Unanswered (not incorrect). Submit now?`
+                : 'You have answered all questions. Submit your examination now?',
+              confirmText: 'Submit Examination',
+              onConfirm: () => finalizeExamination(false)
+            });
+          }
+        });
+
+        els.finishExamBtn.addEventListener('click', () => {
+          if (!state.exam.active || state.exam.submitted) return;
+          const unanswered = state.exam.userSelections.filter(v => v === null).length;
+          openModal({
+            title: 'Finish Examination?',
+            bodyHtml: unanswered > 0
+              ? `You still have <strong>${unanswered}</strong> unanswered question(s). Unanswered items will be recorded as Unanswered. Submit your examination now?`
+              : 'All questions have been answered. Submit your examination now?',
+            confirmText: 'Finish Examination',
+            danger: unanswered > 0,
+            onConfirm: () => finalizeExamination(false)
+          });
+        });
+
+        // Results View Buttons & Filters
+        els.retakeShuffledBtn.addEventListener('click', startExamination);
+        els.backToDashboardFromResultsBtn.addEventListener('click', () => showView('dashboardView'));
+
+        document.querySelectorAll('.review-filter-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.reviewFilter = btn.getAttribute('data-review-filter');
+            renderResultsPage(state.viewedResult);
+          });
+        });
+      }
+
+      async function bootstrap() {
+        initTheme();
+        bindEvents();
+        try {
+          state.savedQuestions = await getAllSavedQuestions();
+          state.examHistory = await getAllExamResults();
+        } catch (err) {
+          console.warn('IndexedDB initialization notice:', err);
+        }
+        renderDashboard();
+      }
+
+      window.addEventListener('DOMContentLoaded', bootstrap);
+    })();
+  </script>
+</body>
+</html>
